@@ -1,0 +1,139 @@
+\documentclass[12pt]{amsart}
+
+ \footskip =0.7cm
+ \textwidth=15.3cm
+ \textheight=21cm
+ \oddsidemargin=0.5cm
+ \evensidemargin=0.5cm
+\pagestyle{plain}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{bm}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{indentfirst}
+\usepackage[pagebackref=true]{hyperref}
+
+\renewcommand{\baselinestretch}{1.00}
+
+\numberwithin{equation}{section}
+
+% Center the abstract (amsart's default is a left-hanging indented block).
+% Based on the class definition; only the label placement and justification
+% are changed.
+\makeatletter
+\renewenvironment{abstract}{%
+  \ifx\maketitle\relax
+    \ClassWarning{\@classname}{Abstract should precede
+      \protect\maketitle\space in AMS document classes; reported}%
+  \fi
+  \global\setbox\abstractbox=\vtop \bgroup
+    \normalfont\Small
+    \list{}{\labelwidth\z@
+      \leftmargin3pc \rightmargin\leftmargin
+      \listparindent\normalparindent \itemindent\z@
+      \parsep\z@ \@plus\p@
+      \let\fullwidthdisplay\relax
+    }%
+    \item[]\centering
+    {\scshape\abstractname.}\par\smallskip
+}{%
+  \endlist\egroup
+  \ifx\@setabstract\relax \@setabstracta \fi
+}
+\makeatother
+
+\hypersetup{pdftitle={The Allen-Cahn Equation}}
+
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\norm}[1]{\left\lVert #1 \right\rVert}
+\newcommand{\grad}{\nabla}
+\newcommand{\lap}{\Delta}
+\newcommand{\uvec}{\bm{u}}
+
+\title{The Allen-Cahn Equation\\
+\small\mdseries Time Integration of a Nonlinear PDE with Operator Splitting}
+
+\author{Luciano Henriquez}
+
+\date{}
+
+\begin{document}
+
+\begin{abstract}
+We solve the Allen-Cahn equation using an operator splitting scheme, then rectify lack of mass conservation by solving the conservative version of the equation.
+\end{abstract}
+
+\maketitle
+
+% --------------------------------------------------
+\section{Introduction}
+% --------------------------------------------------
+The Allen-Cahn equation is a reaction-diffusion equation which describes the process of creating two distinct phases from a single homogeneous mixture. A very common application of this equation is describing the phase separation between two immiscible liquids, such as oil and water. Rather than tracking the interface between the two fluids, the equation introduces a scalar state variable $\phi $ (the phase field), and describes the time evolution of this scalar on a domain $\Omega $ during a given time interval $[0,T]$. For this assignment, we say $\phi =1$ corresponds to the 'water' phase, and $\phi =-1$ corresponds to the 'oil' phase. $\phi $ itself is function from $\Omega \times [0,T]\to [0,1] $, where $\Omega =[0,1]^2$. Given a well mixed homoegeneous mixture as an intial state, we expect the two phases to separate over time. $\phi $ tracks for every given point in the domain how much of the 'water' and 'oil' phases that point exhibits.
+
+In this report, we discretize the grid, impose Neumann boundary conditions, construct the discrete Laplacian, then solve the resulting system of nonlinear ODEs. We realize this by splitting the equation into simpler subproblems, applying backward Euler for the diffusion part, and solving the reaction part analytically by treating the backward Euler result as an initial condition to the nonlinear ODE determined by the reaction part. Applying each of the parts separately over a time step $\Delta t$, we arrive at a numerical solution for the provided Allen-Cahn equation, which we can implement in matlab.
+% --------------------------------------------------
+\section{Basic Operator Splitting}
+% --------------------------------------------------
+We want to solve:
+\begin{align*}
+\frac{\partial \phi }{\partial t} = \epsilon ^2 \Delta \phi  -F'(\phi )
+\end{align*}
+where $F(\phi ) = \frac{(\phi ^2-1)^2}{4}$. Differentiating, we get $F'(\phi )= \phi ^3-\phi $. Interestingly, if we just analyze the ODE $\dot{\phi } = -F'(\phi )$ using the techniques of ODE theory, we see that it has three equilibria, with two stable fixed points at $1$ and $-1$, and an unstable fixed point at $0$. This will explain why small positive (negative) values of $\phi $ will evolve toward $1$ ($-1$), hence our phase separation.
+
+We discretize the grid using a cell-centered finite grid discretization (with $\Delta x = \Delta y = 1/N$), and apply the Neumann boundary conditions, (since we don't want flux through the boundary). We construct the discrete Laplacian using kronecker products:
+\begin{align*}
+L= I_{N } \times D + D\times I_{N}
+\end{align*}
+Where $D$ is the one dimensional discrete Laplacian.
+Thus, we are left to solve the following system of nonlinear ODEs
+\begin{align*}
+\frac{dU}{dt} = \epsilon ^2 LU + U -U^3
+\end{align*}
+where $U^3$ is actually componentwise exponentiation.
+We use a technique known as operator splitting to solve the system. We split the equation into two simpler problems, the diffusion $\phi _{t} = \epsilon ^2 \Delta \phi $ and reaction $\phi _{t} = \phi -\phi ^3$ equations. We use backward Euler to solve the diffusion equation. In Matlab, we solve
+\begin{align*}
+(I-\Delta t \epsilon^2 L) U^* = U^n
+\end{align*}
+
+We then solve the reaction equation analytically. In Matlab, we solve:
+\begin{align*}
+U_{i}^{n+1} = \frac{U_{i}^*}{\sqrt{ e^{-2\Delta t} + (1-e^{-2\Delta t})(U_{i}^*)^2}}
+\end{align*}
+
+Proceeding from the above discussion, we solve the Allen-Cahn equation in Matlab and get the following graphics:
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth]{Graphics/problem1_final_and_mass.pdf}
+  \caption{Left: the phase field $\phi(x,y,50)$ at the final time
+    $t=50\,$s on the unit square, visualized with a diverging colormap
+    (blue: $\phi=-1$, red: $\phi=1$). Right: the total mass
+    $\int_\Omega \phi\,dx\,dy$ versus time under the operator splitting
+    scheme, with the initial mass indicated by the dashed line.}
+  \label{fig:splitting-final-and-mass}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth]{Graphics/problem1_snapshots.pdf}
+  \caption{Snapshots of the phase field $\phi(x,y,t)$ at selected times
+    $t=0,5,10,20,35,50\,$s }
+  \label{fig:splitting-snapshots}
+\end{figure}
+From the above figures, we observe the expected behavior, with phase separation as time increases, and smooth interface between the two phases that progressively gets more compact. From the right image in figure 1, we see that mass is not conserved. We rectify this in the succeeding section.
+% --------------------------------------------------
+\section{Conservative Allen-Cahn}
+% --------------------------------------------------
+
+% --------------------------------------------------
+\section{Charlie's Rule: Explorations}
+% --------------------------------------------------
+
+% --------------------------------------------------
+\section{AI Use Disclosure}
+% --------------------------------------------------
+
+\end{document}
