@@ -6,6 +6,7 @@
  \oddsidemargin=0.5cm
  \evensidemargin=0.5cm
 \pagestyle{plain}
+\raggedbottom
 
 \usepackage[utf8]{inputenc}
 \usepackage[T1]{fontenc}
@@ -107,7 +108,7 @@ Proceeding from the above discussion, we solve the Allen-Cahn equation in Matlab
 
 \begin{figure}[H]
   \centering
-  \includegraphics[width=\linewidth]{Graphics/problem1_final_and_mass.pdf}
+  \includegraphics[width=0.85\linewidth]{Graphics/problem1_final_and_mass.pdf}
   \caption{Left: the phase field $\phi(x,y,50)$ at the final time
     $t=50\,$s on the unit square, visualized with a diverging colormap
     (blue: $\phi=-1$, red: $\phi=1$). Right: the total mass
@@ -118,7 +119,7 @@ Proceeding from the above discussion, we solve the Allen-Cahn equation in Matlab
 
 \begin{figure}[H]
   \centering
-  \includegraphics[width=\linewidth]{Graphics/problem1_snapshots.pdf}
+  \includegraphics[width=0.75\linewidth]{Graphics/problem1_snapshots.pdf}
   \caption{Snapshots of the phase field $\phi(x,y,t)$ at selected times
     $t=0,5,10,20,35,50\,$s }
   \label{fig:splitting-snapshots}
@@ -127,13 +128,69 @@ From the above figures, we observe the expected behavior, with phase separation 
 % --------------------------------------------------
 \section{Conservative Allen-Cahn}
 % --------------------------------------------------
+We now turn out attention to solving a version of the Allen-Cahn equation which conserves mass. A straightforward calculation shows that the diffusion term conserves the integral of the phase field under homogeneous Neumann boundary conditions, while the reaction term does not. We introduce a time dependent correction to the governing equation to remedy this problem. We modify the Allen-Cahn as follows
+\begin{align*}
+  \phi _{t} = \epsilon ^2 \Delta \phi -F'(\phi ) + \beta (t) \sqrt{ F(\phi ) }
+\end{align*}
+We show that if
+\begin{align*}
+\beta (t) = \frac{\int _{\Omega } F'(\phi )dxdy}{\int _{\Omega } \sqrt{ F(\phi ) }dxdy},
+\end{align*}
+we get conservation of mass, in other words:
+\begin{align*}
+  \frac{dM}{dt} = 0
+\end{align*}
+where $M(t) = \int _{\Omega } \phi dxdy$
+\begin{proof}
+  Differentiating $M(t)$ wrt to $t$, yields
+  \begin{align*}
+    \frac{dM}{dt} = \frac{d}{dt}\int _{\Omega } \phi dxdy
+  \end{align*}
+  The difference quotient of $\phi $ satisfies the hypotheses of DCT with a constant integrable dominating function, and hence, we can pass the derivative inside the integral. Thus
+  \begin{align*}
+ \frac{dM}{dt} = \int _{\Omega } \phi _{t} dxdy
+  \end{align*}
+  We substitute the PDE in the above expression:
+  \begin{align*}
+    \frac{dM}{dt} = \epsilon ^2\int _{\Omega } \Delta \phi dxdy - \int _{\Omega } F'(\phi )dx dy + \beta (t)\int _{\Omega } \sqrt{ F(\phi ) }dxdy
+  \end{align*}
+  If we apply the divergence theorem to the first integral, we get
+\begin{align*}
+  \int _{\Omega } \Delta \phi  dxdy &= \int _{\Omega } \nabla \cdot \nabla \phi d\Omega  \\
+                               &= \int _{\partial \Omega } \nabla \phi \cdot \mathbf{n} ds \\
+  &= \int _{\partial \Omega } \frac{\partial \phi }{\partial n}ds,
+\end{align*}
+  which is $0$ by the homogeneous Neumann boundary conditions. Hence, that term vanishes, and we are left with
+  \begin{align*}
+     \frac{dM}{dt} = - \int _{\Omega } F'(\phi )dx dy + \beta (t)\int _{\Omega } \sqrt{ F(\phi ) }dxdy
+  \end{align*}
+  Substituting $\beta (t)$ into our expression, we get:
+  \begin{align*}
+     \frac{dM}{dt} = - \int _{\Omega } F'(\phi )dx dy + \int _{\Omega } F'(\phi ) dxdy = 0
+  \end{align*}
+  As desired.
+\end{proof}
+We now proceed to solving the modified Allen-Cahn equation in Matlab, by the same method as above barring an extra step to compose the approximation $U^* *$ to the regular Allen-Cahn equation into our mass correction operator to yield the final approximation for $U^{n+1}$.
+Solving and plotting in Matlab, we get:
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.85\linewidth]{Graphics/problem2_final_and_mass.pdf}
+  \caption{Left: the phase field $\phi(x,y,50)$ at the final time
+    $t=50\,$s on the unit square under the conservative scheme. Right: the
+    deviation of the total mass from its initial value $M_0$ versus time,
+    in units of $10^{-15}$, with the initial mass indicated by the dashed
+    line.}
+  \label{fig:conservative-final-and-mass}
+\end{figure}
+We see from the right figure in Fig. 3 that the total mass does not vary too much with time. We can conclude that our approximation to the solution to the modified Allen-Cahn equation does reasonably well conserving the total mass.
 
 % --------------------------------------------------
-\section{Charlie's Rule: Explorations}
+\section{Charlie's Rule}
 % --------------------------------------------------
-
+We generate an animation (animation.gif in the github repo) of the approximate solution to the conservative Allen-Cahn equation alongside the evolution of the total mass. I'm saving some of the ideas in the section as the foundation for a possible course project.
 % --------------------------------------------------
 \section{AI Use Disclosure}
 % --------------------------------------------------
+Opencode agent running GLM 5.3 Flash was used to generate README.md and for generating all plots (including plotting code) in the conventions outlined in the textbook for the class. It was also used to generate the tex template for the report, based on the report for the final homework (already published). ChatGPT adapted the code from first two problems to generate the animation code.
 
 \end{document}
