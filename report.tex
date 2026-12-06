@@ -170,7 +170,28 @@ where $M(t) = \int _{\Omega } \phi dxdy$
   \end{align*}
   As desired.
 \end{proof}
-We now proceed to solving the modified Allen-Cahn equation in Matlab, by the same method as above barring an extra step to compose the approximation $U^* *$ to the regular Allen-Cahn equation into our mass correction operator to yield the final approximation for $U^{n+1}$.
+We now proceed to solving the modified Allen-Cahn equation in Matlab, by the same method as above barring an extra step to compose the approximation $U^* *$ to the regular Allen-Cahn equation into our mass correction operator to yield the final approximation for $U^{n+1}$. More precisely, we want to solve:
+\begin{align*}
+(U^{n+1}-U^{* *}) / \Delta t = \beta ^{n+1} \sqrt{ F(U ^{* *}) }
+\end{align*}
+We need to find $\beta (t)$. For a point we have:
+\begin{align*}
+  \beta ^{n+1}\sqrt{ F(U _{ij}^{* *}) } = \frac{U _{ij}^{n+1}-U _{ij}^{* *}}{\Delta t}
+\end{align*}
+Summing over all grid points we get:
+\begin{align*}
+\beta ^{n+1} \sum_{i,j} \sqrt{ F(U_{ij}^{* *}) }=\frac{1}{\Delta  t}\sum _{i,j}{U_{ij}^{n+1}-U_{ij}^{* *}}
+\end{align*}
+
+Rearranging,
+\begin{align*}
+  \beta ^{n+1} = \frac{\sum _{i,j}(U_{ij}^{n+1}-U_{ij}^{* *})}{\Delta t \sum _{i,j}\sqrt{ F(U_{ij}^ {* *}) }}
+\end{align*}
+Due to our discrete mass conservation condition, we know that $M^{n+1} = M^n$, which implies $\sum _{i,j} U_{ij}^{n+1} = \sum _{i,j} U_{ij}^n$. In particular,we have $\sum _{i,j} U_{ij}^{n+1} = \sum _{i,j} U_{ij}^0$. Substituting, we get
+\begin{align*}
+   \beta ^{n+1} = \frac{\sum _{i,j}(U_{ij}^{0}-U_{ij}^{* *})}{\Delta t \sum _{i,j}\sqrt{ F(U_{ij}^ {* *}) }}
+\end{align*}
+We can now implement the above scheme and solve the conservative Allen-Cahn equation.
 Solving and plotting in Matlab, we get:
 \begin{figure}[H]
   \centering
